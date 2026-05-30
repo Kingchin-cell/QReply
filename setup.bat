@@ -5,26 +5,48 @@ cd /d "%~dp0"
 :: QQ Robot - Setup & Start
 :: ============================================
 
-:check_python
-python --version 2>nul | find "3." >nul
-if %errorlevel% equ 0 goto python_ok
+:detect_python
+set PYTHON_CMD=
 
-:: Python 2.x detected
+:: Try every possible Python 3 command
+python3 --version 2>nul | find "3." >nul
+if %errorlevel% equ 0 (
+    set PYTHON_CMD=python3
+    goto python_ok
+)
+
+python --version 2>nul | find "3." >nul
+if %errorlevel% equ 0 (
+    set PYTHON_CMD=python
+    goto python_ok
+)
+
+py -3 --version 2>nul | find "3." >nul
+if %errorlevel% equ 0 (
+    set PYTHON_CMD=py -3
+    goto python_ok
+)
+
+:: No Python 3. Check if Python 2 is the culprit.
 python --version 2>nul | find "2." >nul
 if %errorlevel% equ 0 (
     cls
     echo ============================================
-    echo   [X] Python too old (2.x detected)
+    echo   [X] Python 2.x found, need Python 3.9+
     echo ============================================
     echo.
-    echo   Python 3.9+ is required.
-    echo   Please uninstall Python 2.x first.
+    echo   QQ Robot needs Python 3.9+ to run.
+    echo   Python 2.x does NOT work.
     echo.
-    pause
-    exit /b 1
+    echo   [1] Install Python 3.12 alongside ^(Recommended^)
+    echo       ^(Keeps Python 2, adds Python 3 side-by-side^)
+    echo   [2] Open download page in browser
+    echo   [3] Exit
+    echo.
+    goto ask_choice
 )
 
-:: No Python found at all
+:: No Python at all
 cls
 echo ============================================
 echo   [X] Python not found
@@ -52,7 +74,7 @@ echo ============================================
 echo.
 echo   If a permission dialog appears, click Yes.
 echo.
-winget install Python.Python.3.12 --accept-package-agreements 2>nul
+winget install Python.Python.3.12 --accept-package-agreements >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo   [X] Auto-install failed
@@ -65,9 +87,9 @@ if %errorlevel% neq 0 (
 )
 echo.
 echo   [OK] Python 3.12 installed!
-echo   Checking...
+echo   Re-checking...
 echo.
-goto check_python
+goto detect_python
 
 :open_download
 echo.
@@ -79,12 +101,12 @@ echo   [!] CHECK "Add Python to PATH" during install!
 echo.
 echo   After install, press any key to continue...
 pause >nul
-goto check_python
+goto detect_python
 
-:: Python is ready - run the setup wizard
+:: Python 3 is ready - run the setup wizard
 :python_ok
 echo [OK] Python found:
-python --version
+%PYTHON_CMD% --version
 echo.
-python src\setup.py
+%PYTHON_CMD% src\setup.py
 pause
