@@ -6,6 +6,11 @@ import os
 import sys
 import signal
 
+def _input(prompt=""):
+    if prompt:
+        print(prompt, end="", flush=True)
+    return input()
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PID_FILE = os.path.join(BASE, "pid.txt")
 
@@ -19,7 +24,7 @@ def main():
         print("实在关不掉的话：")
         print("  1. 关掉标题带「QQ机器人-AI」的黑窗口")
         print("  2. 关掉 QQ 登录窗口")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     try:
@@ -28,7 +33,7 @@ def main():
     except Exception:
         print("[错误] 无法读取 PID 文件")
         print("请手动关掉黑窗口")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     print(f"机器人 PID: {pid}")
@@ -49,7 +54,7 @@ def main():
 
     print()
     print("提示：NapCat QQ 窗口请自己点右上角 X 关掉")
-    input("按回车退出...")
+    _input("按回车退出...")
 
 
 if __name__ == "__main__":

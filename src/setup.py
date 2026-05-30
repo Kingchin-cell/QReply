@@ -16,6 +16,12 @@ import urllib.request
 import tempfile
 import subprocess
 
+def _input(prompt=""):
+    """安全的 input，绕过 Python 3.12 CMD 下 prompt 不显示的 bug"""
+    if prompt:
+        print(prompt, end="", flush=True)
+    return input()
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = os.path.join(BASE, "config.json")
 ENV = os.path.join(BASE, ".env")
@@ -128,8 +134,12 @@ def _try_download_url(url, tmp, ssl_context=None):
     def _progress(block, size, total):
         if total > 0:
             pct = min(block * size, total) / total * 100
-            bar = "█" * int(pct / 5) + "░" * (20 - int(pct / 5))
+            filled = int(pct / 5)
+            bar = "#" * filled + "-" * (20 - filled)
             print(f"\r  [{bar}] {pct:.0f}%", end="", flush=True)
+        else:
+            mb = block * size / (1024 * 1024)
+            print(f"\r  Downloaded: {mb:.1f} MB", end="", flush=True)
 
     try:
         if ssl_context:
@@ -221,7 +231,7 @@ def download_napcat():
         print("  🔧 正在打开 NapCat 安装器...")
         print("  👉 安装器窗口弹出后，点「安装」，装完回来按回车")
         subprocess.Popen(installer, shell=True, cwd=napcat_dir)
-        input("  装好了？按回车继续...")
+        _input("  装好了？按回车继续...")
 
     # 清理临时文件
     try:
@@ -345,13 +355,13 @@ def do_start():
     if not bot_qq or "请填写" in bot_qq:
         print("❌ 还没设置机器人 QQ 号")
         print("   请双击 setup.bat 先配置一下")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     if not api_key or "请填写" in api_key:
         print("❌ 还没设置 API 密钥")
         print("   请双击 setup.bat 先配置一下")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     # 查找 NapCat
@@ -359,7 +369,7 @@ def do_start():
     if not nc_dir:
         print("❌ 没找到 NapCat！")
         print("   请双击 setup.bat 先安装")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     qq_exe = os.path.join(shell_dir, "QQ.exe")
@@ -367,7 +377,7 @@ def do_start():
         print(f"❌ 找不到 QQ.exe")
         print(f"   预期位置: {qq_exe}")
         print("   请重新安装 NapCat")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     # 检查是否已经在运行
@@ -461,7 +471,7 @@ def do_start():
                 print("   4. NapCat 版本兼容吗？")
                 print("      → 手动下载最新版: https://github.com/NapNeko/NapCatQQ/releases")
                 print()
-                input("按回车退出...")
+                _input("按回车退出...")
                 return
 
         print()
@@ -490,7 +500,7 @@ def do_start():
     print("  💡 要关掉机器人就双击 stop.bat")
     print("  💡 NapCat QQ 窗口不要关，最小化就行")
     print()
-    input("按回车关闭本窗口（不会关闭机器人）...")
+    _input("按回车关闭本窗口（不会关闭机器人）...")
 
 
 # ═══════════════════════════════════════════
@@ -518,7 +528,7 @@ def do_setup():
         print("  ❌ 没找到 Python！请先安装 Python 3.9+")
         print("     下载: https://www.python.org/downloads/")
         print("     安装时一定要勾选 'Add Python to PATH'！")
-        input("按回车退出...")
+        _input("按回车退出...")
         return
 
     # ── 安装依赖 ──
@@ -605,7 +615,7 @@ def do_setup():
         print("  【机器人 QQ 号】")
         print("  准备一个不常用的 QQ 小号，输入它的 QQ 号")
         print("  （为什么要用小号？因为机器人会24小时在线，大号不方便）")
-        qq = input("  QQ 号: ").strip()
+        qq = _input("  QQ 号: ").strip()
         if qq:
             _env_set_key(ENV, "BOT_QQ", qq)
             env["BOT_QQ"] = qq
@@ -613,7 +623,7 @@ def do_setup():
         print()
     else:
         print(f"  【机器人 QQ 号】{bot_qq} ✅")
-        ch = input("  要修改吗？直接按回车跳过，输入新号则修改: ").strip()
+        ch = _input("  要修改吗？直接按回车跳过，输入新号则修改: ").strip()
         if ch:
             _env_set_key(ENV, "BOT_QQ", ch)
             env["BOT_QQ"] = ch
@@ -625,7 +635,7 @@ def do_setup():
         print("  去 https://platform.deepseek.com 注册账号")
         print("  注册后在左侧「API Keys」创建一个 Key，粘贴到这里")
         print("  （新用户注册送免费额度，够用很久）")
-        key = input("  API Key: ").strip()
+        key = _input("  API Key: ").strip()
         if key:
             _env_set_key(ENV, "API_KEY", key)
             env["API_KEY"] = key
@@ -634,7 +644,7 @@ def do_setup():
     else:
         masked = api_key[:10] + "..." + api_key[-4:] if len(api_key) > 14 else "***"
         print(f"  【API 密钥】{masked} ✅")
-        ch = input("  要修改吗？直接按回车跳过，输入新 Key 则修改: ").strip()
+        ch = _input("  要修改吗？直接按回车跳过，输入新 Key 则修改: ").strip()
         if ch:
             _env_set_key(ENV, "API_KEY", ch)
             env["API_KEY"] = ch
@@ -648,9 +658,9 @@ def do_setup():
         print("  开通过程 2 分钟：bailian.console.aliyun.com")
         print("  开通后在这里获取 Key: dashscope.console.aliyun.com/apiKey")
         print()
-        ch = input("  要配置画图功能吗？[Y/n]: ").strip().lower()
+        ch = _input("  要配置画图功能吗？[Y/n]: ").strip().lower()
         if ch in ("", "y", "yes"):
-            ds = input("  粘贴百炼 API Key (sk-开头): ").strip()
+            ds = _input("  粘贴百炼 API Key (sk-开头): ").strip()
             if ds:
                 _env_set_key(ENV, "DASHSCOPE_API_KEY", ds)
                 env["DASHSCOPE_API_KEY"] = ds
@@ -681,10 +691,10 @@ def do_setup():
         print("  下面填 4 个信息（填错可以回头改）：")
         print()
 
-        name = input("  ① 机器人叫什么名字？例如「小沐」: ").strip()
-        rel = input("  ② 它是你的什么关系？例如「女朋友」: ").strip()
-        style = input("  ③ 说话风格？例如「温柔可爱」: ").strip()
-        call = input("  ④ 怎么称呼你？例如「宝宝」: ").strip()
+        name = _input("  (1) 机器人叫什么名字？例如: 小沐: ").strip()
+        rel = _input("  (2) 它是你的什么关系？例如: 女朋友: ").strip()
+        style = _input("  (3) 说话风格？例如: 温柔可爱: ").strip()
+        call = _input("  (4) 怎么称呼你？例如: 宝宝: ").strip()
 
         if name and rel and style and call:
             new_prompt = (
@@ -732,7 +742,7 @@ def do_setup():
         print("  NapCat 是连接 QQ 的桥梁，必须安装")
         print("  下载约 100MB，需要几分钟时间")
         print()
-        ch = input("  是否自动下载安装？[Y/n]: ").strip().lower()
+        ch = _input("  是否自动下载安装？[Y/n]: ").strip().lower()
         if ch in ("", "y", "yes"):
             shell_dir = download_napcat()
             if not shell_dir:
@@ -740,7 +750,7 @@ def do_setup():
                 print("  自动安装失败了")
                 print("  手动下载: https://github.com/NapNeko/NapCatQQ/releases")
                 print("  下载后解压到本文件夹的 napcat 目录")
-                input("按回车退出...")
+                _input("按回车退出...")
                 return
             # 安装成功后配置 WebSocket
             _, nc_dir = find_napcat()
@@ -753,7 +763,7 @@ def do_setup():
             print("  手动下载: https://github.com/NapNeko/NapCatQQ/releases")
             print("  下载 OneKey 版本，解压到本文件夹的 napcat 目录")
             print("  然后双击 setup.bat 再跑一次就行了")
-            input("按回车退出...")
+            _input("按回车退出...")
             return
 
     # ── 完成 ──
@@ -775,7 +785,7 @@ def do_setup():
     print()
 
     while True:
-        ch = input("  请输入 1/2/3: ").strip()
+        ch = _input("  请输入 1/2/3: ").strip()
         if ch == "1":
             print()
             do_start()
