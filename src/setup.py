@@ -396,13 +396,16 @@ def do_start():
         boot_exe = os.path.join(nc_dir, "NapCatWinBootMain.exe")
         hook_dll = os.path.join(nc_dir, "NapCatWinBootHook.dll")
 
-        # 直接启动 NapCat，CWD 设到 nc_dir（配置文件所在目录）
+        # 生成启动脚本（chcp 65001 确保二维码和中文正常显示）
+        tmp_bat = os.path.join(BASE, "napcat_start.bat")
+        with open(tmp_bat, "w", encoding="utf-8") as f:
+            f.write("@echo off\n")
+            f.write("chcp 65001 >nul\n")
+            f.write(f'cd /d "{nc_dir}"\n')
+            f.write(f'"{boot_exe}" "{qq_exe}" "{hook_dll}" {bot_qq}\n')
+
         def _launch_napcat():
-            subprocess.Popen(
-                [boot_exe, qq_exe, hook_dll, bot_qq],
-                cwd=nc_dir,
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
-            )
+            subprocess.Popen(f'start "NapCat" "{tmp_bat}"', shell=True)
 
         _launch_napcat()
 
