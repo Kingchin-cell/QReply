@@ -399,7 +399,9 @@ def do_start():
         # 生成启动脚本
         tmp_bat = os.path.join(BASE, "napcat_start.bat")
         with open(tmp_bat, "w", encoding="utf-8") as f:
-            f.write("@echo off\nchcp 65001 >nul\n")
+            f.write("@echo off\n")
+            f.write("chcp 65001 >nul\n")
+            f.write(f'cd /d "{shell_dir}"\n')
             f.write(f'"{boot_exe}" "{qq_exe}" "{hook_dll}" {bot_qq}\n')
 
         def _launch_napcat():
