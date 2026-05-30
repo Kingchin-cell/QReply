@@ -547,17 +547,17 @@ def do_setup():
     if deps_ok:
         print("  ✅ 依赖已就绪")
     else:
-        print("  ⏳ 正在安装依赖（openai, websockets, python-dotenv, dashscope）...")
+        print("  ⏳ 正在安装依赖（pip 会自动显示进度）...")
+        print()
         if os.path.exists(REQS):
-            r = subprocess.run(
-                [sys.executable, "-m", "pip", "install", "-r", REQS, "-q"],
-                capture_output=True, text=True,
+            subprocess.run(
+                [sys.executable, "-m", "pip", "install", "-r", REQS, "--progress-bar", "on"],
             )
         else:
             subprocess.run(
-                [sys.executable, "-m", "pip", "install", "openai", "websockets", "python-dotenv", "dashscope", "-q"],
-                capture_output=True, text=True,
+                [sys.executable, "-m", "pip", "install", "openai", "websockets", "python-dotenv", "dashscope", "--progress-bar", "on"],
             )
+        print()
         print("  ✅ 依赖安装完成")
 
     # ── 第 1 步：处理 .env 和旧配置迁移 ──
