@@ -6,25 +6,36 @@ cd /d "%~dp0"
 :: ============================================
 
 :detect_python
-set PYTHON_CMD=
 
 :: Try every possible Python 3 command
 python3 --version 2>nul | find "3." >nul
 if %errorlevel% equ 0 (
-    set PYTHON_CMD=python3
-    goto python_ok
+    echo [OK] Python found:
+    python3 --version
+    echo.
+    python3 src\setup.py
+    pause
+    exit /b
 )
 
 python --version 2>nul | find "3." >nul
 if %errorlevel% equ 0 (
-    set PYTHON_CMD=python
-    goto python_ok
+    echo [OK] Python found:
+    python --version
+    echo.
+    python src\setup.py
+    pause
+    exit /b
 )
 
 py -3 --version 2>nul | find "3." >nul
 if %errorlevel% equ 0 (
-    set PYTHON_CMD=py -3
-    goto python_ok
+    echo [OK] Python found:
+    py -3 --version
+    echo.
+    py -3 src\setup.py
+    pause
+    exit /b
 )
 
 :: No Python 3. Check if Python 2 is the culprit.
@@ -38,8 +49,8 @@ if %errorlevel% equ 0 (
     echo   QQ Robot needs Python 3.9+ to run.
     echo   Python 2.x does NOT work.
     echo.
-    echo   [1] Install Python 3.12 alongside ^(Recommended^)
-    echo       ^(Keeps Python 2, adds Python 3 side-by-side^)
+    echo   [1] Install Python 3.12 alongside (Recommended)
+    echo       (Keeps Python 2, adds Python 3 side-by-side)
     echo   [2] Open download page in browser
     echo   [3] Exit
     echo.
@@ -102,11 +113,3 @@ echo.
 echo   After install, press any key to continue...
 pause >nul
 goto detect_python
-
-:: Python 3 is ready - run the setup wizard
-:python_ok
-echo [OK] Python found:
-%PYTHON_CMD% --version
-echo.
-%PYTHON_CMD% src\setup.py
-pause
