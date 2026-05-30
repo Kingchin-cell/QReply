@@ -1,0 +1,22 @@
+{
+  "_comment": "改人设、改模型在这里改就行。密钥在 .env 文件里，别乱传！",
+  "api": {
+    "url": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat"
+  },
+  "personality": {
+    "system_prompt": "你是【角色名】，这是你的名字。你是用户的【关系】。用中文回复，语气【风格】，适当加表情符号。自称【角色名】，叫对方【称呼】。别太啰嗦，2-3句话就好",
+    "temperature": 0.9,
+    "max_tokens": 200
+  },
+  "chat": {
+    "max_history": 20
+  },
+  "image": {
+    "_comment": "画图功能配置。用的是阿里百炼（DashScope），需在 .env 里配 DASHSCOPE_API_KEY",
+    "enabled": true,
+    "model": "wanx2.1-t2i-turbo",
+    "size": "1024*1024",
+    "keywords": ["画", "画图", "画一张", "帮我画", "生成图片", "画个", "来一张", "画一幅", "画个图"]
+  }
+}

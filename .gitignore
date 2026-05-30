@@ -1,0 +1,24 @@
+# 密钥文件 - 千万别提交到 GitHub！
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 日志文件
+logs/
+
+# NapCat 框架（太大，不需要上传）
+napcat/
+
+# 运行时自动生成（不用管）
+napcat_start.bat
+pid.txt
+
+# 画图缓存
+images/
+
+# 系统垃圾文件
+Thumbs.db
+.DS_Store
