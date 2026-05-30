@@ -22,7 +22,15 @@ ENV = os.path.join(BASE, ".env")
 ENV_EXAMPLE = os.path.join(BASE, ".env.example")
 REQS = os.path.join(BASE, "requirements.txt")
 PID_FILE = os.path.join(BASE, "pid.txt")
-NAPCAT_URL = "https://ghfast.top/https://github.com/NapNeko/NapCatQQ/releases/download/v4.18.4/NapCat.Shell.Windows.OneKey.zip"
+# NapCat 下载源（按优先级排列，失败自动切换下一个）
+_NAPCAT_VERSION = "v4.18.4"
+_NAPCAT_FILE = "NapCat.Shell.Windows.OneKey.zip"
+_NAPCAT_BASE = f"NapNeko/NapCatQQ/releases/download/{_NAPCAT_VERSION}/{_NAPCAT_FILE}"
+NAPCAT_URLS = [
+    f"https://github.com/{_NAPCAT_BASE}",
+    f"https://ghfast.top/https://github.com/{_NAPCAT_BASE}",
+    f"https://ghproxy.com/https://github.com/{_NAPCAT_BASE}",
+]
 
 # ── .env 工具（处理 python-dotenv 未安装的情况） ──
 
@@ -113,78 +121,121 @@ def find_napcat():
 
 # ── NapCat 安装 ──
 
-def download_napcat():
-    print()
-    print("  📥 正在下载 NapCat（约 100MB，请耐心等待）...")
-    print(f"  下载地址: {NAPCAT_URL}")
-    print()
+def _try_download_url(url, tmp, ssl_context=None):
+    """尝试从单个 URL 下载，返回 True/False"""
+    last_error = [None]  # 闭包捕获异常
 
-    import zipfile
-    tmp = os.path.join(tempfile.gettempdir(), "NapCat_OneKey.zip")
-    napcat_dir = os.path.join(BASE, "napcat")
-    os.makedirs(napcat_dir, exist_ok=True)
+    def _progress(block, size, total):
+        if total > 0:
+            pct = min(block * size, total) / total * 100
+            bar = "█" * int(pct / 5) + "░" * (20 - int(pct / 5))
+            print(f"\r  [{bar}] {pct:.0f}%", end="", flush=True)
 
     try:
-        def _progress(block, size, total):
-            if total > 0:
-                pct = min(block * size, total) / total * 100
-                bar = "█" * int(pct / 5) + "░" * (20 - int(pct / 5))
-                print(f"\r  [{bar}] {pct:.0f}%", end="", flush=True)
-
-        def _do_download(ctx=None):
-            if ctx:
-                opener = urllib.request.build_opener(
-                    urllib.request.HTTPSHandler(context=ctx)
-                )
-                urllib.request.install_opener(opener)
-            urllib.request.urlretrieve(NAPCAT_URL, tmp, _progress)
-
-        try:
-            _do_download()
-        except Exception as e:
-            if "CERTIFICATE" in str(e).upper() or "SSL" in str(e).upper():
-                print()
-                print("  ⚠️  SSL 证书验证失败（Windows 常见问题）")
-                print("  正在用备用方式重试下载...")
-                unverified_ctx = ssl._create_unverified_context()
-                _do_download(ctx=unverified_ctx)
-            else:
-                raise
-
+        if ssl_context:
+            opener = urllib.request.build_opener(
+                urllib.request.HTTPSHandler(context=ssl_context)
+            )
+            urllib.request.install_opener(opener)
+        urllib.request.urlretrieve(url, tmp, _progress)
         print()
-        print("  ✅ 下载完成！正在解压...")
+        return True
+    except Exception as e:
+        last_error[0] = e
+        print()
+        return False
 
-        with zipfile.ZipFile(tmp, "r") as zf:
-            zf.extractall(napcat_dir)
-        print("  ✅ 解压完成！")
 
-        # 运行 NapCat 安装器
-        installer = os.path.join(napcat_dir, "NapCatInstaller.exe")
-        if os.path.exists(installer):
-            print()
-            print("  🔧 正在打开 NapCat 安装器...")
-            print("  👉 安装器窗口弹出后，点「安装」，装完回来按回车")
-            subprocess.Popen(installer, shell=True, cwd=napcat_dir)
-            input("  装好了？按回车继续...")
+def download_napcat():
+    import zipfile
 
+    print()
+    print("  📥 正在下载 NapCat（约 100MB，请耐心等待）...")
+    print()
+
+    napcat_dir = os.path.join(BASE, "napcat")
+    os.makedirs(napcat_dir, exist_ok=True)
+    tmp = os.path.join(tempfile.gettempdir(), "NapCat_OneKey.zip")
+
+    # 清除可能残留的损坏文件
+    if os.path.exists(tmp):
         try:
             os.remove(tmp)
         except Exception:
             pass
 
-        # 尝试找到安装后的 NapCat
-        shell, _ = find_napcat()
-        if not shell:
-            print("  ⏳ 正在搜索 NapCat 安装位置...")
-            time.sleep(5)
-            shell, _ = find_napcat()
-        return shell
+    downloaded = False
+    total_sources = len(NAPCAT_URLS)
 
-    except Exception as e:
-        print(f"\n  ❌ 下载失败: {e}")
-        print("  手动下载: https://github.com/NapNeko/NapCatQQ/releases")
-        print("  下载后解压到本文件夹的 napcat 目录下即可")
+    for idx, url in enumerate(NAPCAT_URLS):
+        if idx > 0:
+            print(f"  ⚠️  切换备用源 ({idx + 1}/{total_sources})...")
+        else:
+            print(f"  源 {idx + 1}/{total_sources}: {url.split('/')[2]}")
+
+        # 尝试普通下载
+        if _try_download_url(url, tmp):
+            downloaded = True
+            break
+
+        # 尝试跳过 SSL 验证
+        print(f"  ⚠️  连接失败，尝试跳过证书验证重试...")
+        unverified_ctx = ssl._create_unverified_context()
+        if _try_download_url(url, tmp, ssl_context=unverified_ctx):
+            downloaded = True
+            break
+
+        print(f"  ❌ 源 {idx + 1} 不可用")
+
+    if not downloaded:
+        print()
+        print("  ❌ 所有下载源都失败了！")
+        print()
+        print("  请手动下载 NapCat：")
+        print("  https://github.com/NapNeko/NapCatQQ/releases")
+        print(f"  下载 {_NAPCAT_FILE}，解压到：")
+        print(f"  {napcat_dir}")
+        print()
+        print("  然后重新运行 setup.bat 即可")
         return None
+
+    print("  ✅ 下载完成！正在解压...")
+
+    try:
+        with zipfile.ZipFile(tmp, "r") as zf:
+            zf.extractall(napcat_dir)
+        print("  ✅ 解压完成！")
+    except Exception as e:
+        print(f"  ❌ 解压失败（文件可能损坏）: {e}")
+        print("  请手动下载解压")
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+        return None
+
+    # 运行 NapCat 安装器
+    installer = os.path.join(napcat_dir, "NapCatInstaller.exe")
+    if os.path.exists(installer):
+        print()
+        print("  🔧 正在打开 NapCat 安装器...")
+        print("  👉 安装器窗口弹出后，点「安装」，装完回来按回车")
+        subprocess.Popen(installer, shell=True, cwd=napcat_dir)
+        input("  装好了？按回车继续...")
+
+    # 清理临时文件
+    try:
+        os.remove(tmp)
+    except Exception:
+        pass
+
+    # 尝试找到安装后的 NapCat
+    shell, _ = find_napcat()
+    if not shell:
+        print("  ⏳ 正在搜索 NapCat 安装位置...")
+        time.sleep(5)
+        shell, _ = find_napcat()
+    return shell
 
 
 # ── NapCat WebSocket 配置 ──
